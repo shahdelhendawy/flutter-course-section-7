@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 
 /// Our own error type.
-/// The UI never deals with DioException directly — it only gets a clear message.
+/// The UI never deals with DioException directly, it only gets a clear message.
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
@@ -24,31 +24,79 @@ class ApiException implements Exception {
       case DioExceptionType.cancel:
         return const ApiException("Request was cancelled.");
       case DioExceptionType.badCertificate:
-        return const ApiException("Secure connection failed (bad certificate).");
+        return const ApiException(
+          "Secure connection failed (bad certificate).",
+        );
       case DioExceptionType.badResponse:
-        return ApiException._fromStatusCode(e.response?.statusCode);
+        return ApiException._fromResponse(e.response);
       case DioExceptionType.unknown:
         return const ApiException("Something went wrong. Please try again.");
     }
   }
 
-  /// The server answered, but with an error status code.
+  /// The server answered with an error status code.
+  /// First choice: the server's own explanation (errors[0].detail).
+  /// Second choice: our message for that status code.
+  factory ApiException._fromResponse(Response? response) {
+    final code = response?.statusCode;
+    final detail = _serverDetail(response?.data);
+    if (detail != null) {
+      return ApiException(detail, statusCode: code);
+    }
+    return ApiException._fromStatusCode(code);
+  }
+
+  /// Reads errors[0].detail from a JSON:API error body.
+  /// Returns null if the body does not look like that.
+  static String? _serverDetail(dynamic body) {
+    if (body is Map && body["errors"] is List) {
+      final errors = body["errors"] as List;
+      if (errors.isNotEmpty && errors.first is Map) {
+        final detail = (errors.first as Map)["detail"];
+        if (detail is String && detail.trim().isNotEmpty) {
+          return detail.trim();
+        }
+      }
+    }
+    return null;
+  }
+
   factory ApiException._fromStatusCode(int? code) {
     switch (code) {
       case 400:
-        return ApiException("Bad request.", statusCode: code);
+        return ApiException(
+          "Bad request. Please check what you asked for and try again.",
+          statusCode: code,
+        );
       case 401:
-        return ApiException("Unauthorized. Please log in again.", statusCode: code);
+        return ApiException(
+          "Unauthorized. Please log in again.",
+          statusCode: code,
+        );
       case 403:
-        return ApiException("You don't have permission to do this.", statusCode: code);
+        return ApiException(
+          "You don't have permission to do this.",
+          statusCode: code,
+        );
       case 404:
         return ApiException("Requested data was not found.", statusCode: code);
+      case 406:
+        return ApiException(
+          "The server can't send data in this format (406 Not Acceptable).",
+          statusCode: code,
+        );
       case 429:
-        return ApiException("Too many requests. Slow down a little.", statusCode: code);
+        return ApiException(
+          "Too many requests. Slow down a little.",
+          statusCode: code,
+        );
       case 500:
       case 502:
       case 503:
-        return ApiException("Server error. Please try again later.", statusCode: code);
+        return ApiException(
+          "Server error. Please try again later.",
+          statusCode: code,
+        );
       default:
         return ApiException("Unexpected error ($code).", statusCode: code);
     }

@@ -1,24 +1,35 @@
 import 'package:flutter/material.dart';
 import 'package:myanime_1/anime.dart';
 
-class AnimeCard extends StatefulWidget {
+class AnimeCard extends StatelessWidget {
   final Anime anime;
+  final bool isFavourite; // filled heart when true
+  final VoidCallback onFavouritePressed;
 
-  const AnimeCard({super.key, required this.anime});
+  const AnimeCard({
+    super.key,
+    required this.anime,
+    required this.isFavourite,
+    required this.onFavouritePressed,
+  });
 
-  @override
-  State<AnimeCard> createState() => _AnimeCardState();
-}
+  // Shown when the anime has no image, or the image fails to load.
+  Widget _placeholder(double width, double height) {
+    return Container(
+      width: width,
+      height: height,
+      color: Colors.grey.shade300,
+      child: const Icon(Icons.image_not_supported, size: 40),
+    );
+  }
 
-class _AnimeCardState extends State<AnimeCard> {
   @override
   Widget build(BuildContext context) {
-    final anime = widget.anime;
     final height = MediaQuery.of(context).size.height;
     final width = MediaQuery.of(context).size.width;
     return Container(
       width: height / 4,
-      padding: EdgeInsets.all(5),
+      padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
         color: Theme.of(context).colorScheme.onPrimary,
@@ -28,30 +39,31 @@ class _AnimeCardState extends State<AnimeCard> {
         children: [
           Stack(
             children: [
-              Image.network(
-                fit: BoxFit.fill,
-                anime.image,
-                width: width / 4,
-                height: height / 4,
-                webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-                errorBuilder: (context, object, trace) {
-                  return Container(
-                    width: width / 4,
-                    height: height / 4,
-                    decoration: BoxDecoration(color: Colors.red),
-                  );
-                },
-              ),
+              anime.image == null
+                  ? _placeholder(width / 4, height / 4)
+                  : Image.network(
+                      anime.image!,
+                      fit: BoxFit.fill,
+                      width: width / 4,
+                      height: height / 4,
+                      webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+                      errorBuilder: (context, object, trace) {
+                        return _placeholder(width / 4, height / 4);
+                      },
+                    ),
               Positioned(
                 top: 10,
                 left: 10,
                 child: IconButton(
                   style: IconButton.styleFrom(
                     backgroundColor: Colors.white,
-                    padding: EdgeInsets.all(3),
+                    padding: const EdgeInsets.all(3),
                   ),
-                  onPressed: () {},
-                  icon: Icon(Icons.favorite, color: Colors.red),
+                  onPressed: onFavouritePressed,
+                  icon: Icon(
+                    isFavourite ? Icons.favorite : Icons.favorite_border,
+                    color: Colors.red,
+                  ),
                 ),
               ),
               Positioned(
@@ -65,13 +77,14 @@ class _AnimeCardState extends State<AnimeCard> {
                   ),
                   child: Text(
                     anime.rating,
-                    style: TextStyle(color: Colors.black, fontSize: 18),
+                    style: const TextStyle(color: Colors.black, fontSize: 18),
                   ),
                 ),
               ),
             ],
           ),
-          Text(anime.name),
+          Text(anime.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text("Episodes: ${anime.episodeCount ?? "N/A"}"),
           Text(anime.desc, maxLines: 3, overflow: TextOverflow.ellipsis),
         ],
       ),
