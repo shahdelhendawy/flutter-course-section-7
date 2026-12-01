@@ -50,7 +50,11 @@ Note: saving passwords in `shared_preferences` is NOT safe. It is only for pract
 
 ## A6: The release build
 
-(TODO: to be filled after building the release APK)
+The release build did not have the INTERNET permission. In an Android app, internet access must be declared in `android/app/src/main/AndroidManifest.xml` with `<uses-permission android:name="android.permission.INTERNET"/>`. The `main` manifest of this project did not have it, so every request of the release APK is blocked.
+
+The debug build worked without it because Flutter automatically declares INTERNET in the `debug` and `profile` manifests: the Flutter tool needs it during development to talk to the running app (hot reload, breakpoints). The release build is built from the `main` manifest only.
+
+I added the permission to the `main` manifest, built the release APK with `flutter build apk`, installed it on a phone, and it loads the data.
 
 ## Part C: Spot the Problem
 
@@ -78,3 +82,10 @@ It works, but it is ugly:
 
 **5. Would my fix still work if 10 screens show the favourites?**
 No. Every screen would need its own callback and its own reload, and forgetting one gives a stale screen. The same data would be copied into 10 different State objects, and nobody owns it. The better design is one shared source of truth that every screen watches and that updates all of them automatically. That is what state management is for, and it is why we will need a package for it later.
+
+
+## Screen recording
+
+Video (1-2 minutes):https://drive.google.com/file/d/1jx-n3i7AObaI223d7MaffDOOFdsA5QuO/view?usp=sharing
+
+It shows: no internet with a Retry button, upcoming anime loading with fallbacks (no crash), a search with no results, and login accounts with different favourites.

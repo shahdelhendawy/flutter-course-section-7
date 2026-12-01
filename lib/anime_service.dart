@@ -41,6 +41,7 @@ class AnimeService {
           "page[limit]": pageSize,
           "page[offset]": offset,
           "fields[anime]": _fields,
+
           if (query.isNotEmpty) "filter[text]": query,
         },
       );
